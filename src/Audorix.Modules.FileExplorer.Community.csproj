@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Audorix.Modules.FileExplorer.Community</AssemblyName>
+    <RootNamespace>Audorix.Platform.Api.Storage</RootNamespace>
+    <PackageId>Audorix.Modules.FileExplorer.Community</PackageId>
+    <PackageVersion>0.86.0</PackageVersion>
+    <Authors>Audorix</Authors>
+    <Description>Community file explorer module for Audorix SaaS hosts.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Audorix.Platform.Runtime" Version="0.86.0" />
+    <None Include="README.md" Pack="true" PackagePath="README.md" />
+  </ItemGroup>
+</Project>

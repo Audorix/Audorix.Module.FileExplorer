@@ -1,0 +1,77 @@
+name: Publish Community module
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Require source and package licenses
+        shell: bash
+        run: |
+          test -s LICENSE || { echo "LICENSE must be selected before publishing." >&2; exit 1; }
+          project=$(find src -maxdepth 2 -name '*.csproj' -print -quit)
+          package=$(find ui -mindepth 2 -maxdepth 2 -name package.json -print -quit)
+          grep -Eq '<PackageLicense(Expression|File)>[^<]+</PackageLicense(Expression|File)>' "$project" || {
+            echo "NuGet package license metadata is missing from ${project}" >&2
+            exit 1
+          }
+          node -e "const p=require('./'+process.argv[1]); if (!p.license || p.license === 'UNLICENSED') process.exit(1)" "$package" || {
+            echo "npm package license metadata is missing from ${package}" >&2
+            exit 1
+          }
+
+      - name: Validate release version
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          project=$(find src -maxdepth 2 -name '*.csproj' -print -quit)
+          package=$(find ui -mindepth 2 -maxdepth 2 -name package.json -print -quit)
+          test -n "$project" && test -n "$package"
+          grep -q "<PackageVersion>${version}</PackageVersion>" "$project" || {
+            echo "Tag version ${version} does not match ${project}" >&2
+            exit 1
+          }
+          package_version=$(node -p "require('./${package}').version")
+          test "$package_version" = "$version" || {
+            echo "Tag version ${version} does not match ${package}" >&2
+            exit 1
+          }
+
+      - name: Pack Community NuGet module
+        shell: bash
+        run: |
+          project=$(find src -maxdepth 2 -name '*.csproj' -print -quit)
+          dotnet pack "$project" --configuration Release --output artifacts
+
+      - name: Publish NuGet module
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+      - name: Publish Community UI package
+        shell: bash
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          package=$(find ui -mindepth 2 -maxdepth 2 -name package.json -print -quit)
+          npm publish "$(dirname "$package")" --access public

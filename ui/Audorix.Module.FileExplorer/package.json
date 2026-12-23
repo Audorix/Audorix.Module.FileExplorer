@@ -1,0 +1,10 @@
+{
+  "name": "@audorix/module-file-explorer-community",
+  "version": "0.86.0",
+  "private": false,
+  "license": "Apache-2.0",
+  "type": "module",
+  "files": ["index.ts", "FileExplorer.tsx"],
+  "exports": { ".": "./index.ts" },
+  "peerDependencies": { "react": ">=19.0.0" }
+}

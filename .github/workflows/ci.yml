@@ -1,0 +1,40 @@
+name: Community module build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-pack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Pack Community NuGet module
+        shell: bash
+        run: |
+          project=$(find src -maxdepth 2 -name '*.csproj' -print -quit)
+          test -n "$project"
+          dotnet pack "$project" --configuration Release --output artifacts
+
+      - name: Validate Community UI package
+        shell: bash
+        run: |
+          package=$(find ui -mindepth 2 -maxdepth 2 -name package.json -print -quit)
+          test -n "$package"
+          npm pack "$(dirname "$package")" --dry-run
